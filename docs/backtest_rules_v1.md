@@ -1464,3 +1464,18 @@ as aborted plays.
   - 4. Tests. The test that baseline/cutoffs.py equals cutoff_et in game_times.parquet for 2010 to 2024 goes in tests/test_kalshi_backfill.py, since the backfill needs the cutoff first. tests/test_test5.py is written with the test 5 code.
   - 5. How the backfill runs. Run with python -u, started from a Terminal window with nohup and caffeinate, never inside Claude Code, only after Cam approves it. One progress line per game: games done of the total, requests so far and elapsed seconds. At most 10 requests per second. On HTTP 429 or a 5xx error it retries with doubling waits, at most 5 times, then stops and names the request. Every response is saved as received before it is parsed, and a rerun after a stop skips responses already saved and records each start in the manifest; a resumed run counts as the same single run.
   - 6. Order, replacing the first two steps of Amendment 41 decision 14's order: this amendment; the fixture fetch of decision 3 plus the backfill code (baseline/backfill.py, baseline/cutoffs.py) and tests/test_kalshi_backfill.py, committed and not run; then Amendment 41 decision 14's order continues unchanged from the backfill run.
+
+---
+
+## Amendment 43 (2026-11-30, before any Kalshi backfill code, fixture fetch or 2025 Kalshi price)
+
+- Purpose. Settles how the backfill matches Kalshi events to nflverse games. Amendment 41 decision 13 matches on season and teams with the ticker date only confirming, but (season, away, home) is unique only among 2025 regular-season games: four 2025 playoff games repeat a regular-season pairing with the same home team (2025_20_SF_SEA and 2025_01_SF_SEA, 2025_19_LA_CAR and 2025_13_LA_CAR, 2025_21_LA_SEA and 2025_16_LA_SEA, 2025_19_GB_CHI and 2025_16_GB_CHI), and the SF@SEA divisional game has two Kalshi events (26JAN17SFSEA and 26JAN18SFSEA). Matching on season and teams alone would give three version 1 games more than one event each and stop the run. Found from the pinned schedules file reading only READ_COLS, before any backfill code, fixture fetch or 2025 Kalshi price.
+
+- Decisions:
+  - 1. Teams are ordered as the ticker gives them (away then home), so (season, away, home) is unique among the regular-season games.
+  - 2. When more than one game shares an event's (season, away, home), the event goes to the one game whose gameday is within 7 days of the ticker date. If no game, or more than one, is within 7 days, the run stops.
+  - 3. An event with a single candidate more than 7 days off also stops the run.
+  - 4. The ticker date now chooses among candidate games. This replaces Amendment 41 decision 13's "the ticker date only confirming".
+  - 5. Season. An event's season is the year of its ticker date, minus 1 when the month is January or February. Only season 2025 events are kept. Events of any other season are counted and dropped, because the historical route's cutoff may have moved past 2026-08-05 and may now hold 2026 events.
+  - 6. Preseason is a season 2025 event with a ticker date before 2025-09-04.
+  - 7. Effect: the 4 playoff events go to their playoff games, and both SF@SEA divisional events go to 2025_20_SF_SEA, which is not version 1, so they are counted and kept out rather than stopping the run. Moved games such as the two week 18 games with a 1-day ticker shift stay within the 7-day window.
